@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { type TargetCalculationResponse } from '../services/api';
-import { fetchUserProfile, ensureUserProfileExists, updateUserProfile } from '../services/supabaseApi';
+import { fetchUserProfile, updateUserProfile } from '../services/supabaseApi';
 
 export interface UserProfile {
   id: string;
@@ -172,7 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     if (error) throw new Error(error.message);
     if (data.user) {
-      await ensureUserProfileExists(data.user.id, email, name);
+      // Registration creates the account; onboarding collects the nutritional profile.
       const fullUser = await loadFullProfile(data.user);
       setUser(fullUser);
       setIsDemoMode(false);

@@ -193,41 +193,6 @@ export async function updateUserProfile(
 }
 
 
-/**
- * Ensures a user's nutritional profile row exists in Supabase.
- * Creates an initial default profile if none exists yet.
- */
-export async function ensureUserProfileExists(
-  userId: string,
-  _email?: string,
-  _name?: string
-): Promise<SupabaseUserProfile | null> {
-  try {
-    const existing = await fetchUserProfile(userId);
-    if (existing) return existing;
-
-    // Create default initial profile for new auth user
-    return await saveUserProfile({
-      user_id: userId,
-      weight_kg: 70,
-      height_cm: 175,
-      age: 25,
-      gender: 'male',
-      activity_level: 'ACTIVE',
-      body_composition_goal: 'BULK',
-      nutritional_goal: 'PERFORMANCE',
-      daily_calories_target: 2500,
-      daily_protein_g_target: 160,
-      daily_carbs_g_target: 280,
-      daily_fat_g_target: 70,
-    });
-  } catch (err) {
-    console.warn('Could not ensure user profile exists in Supabase:', err);
-    return null;
-  }
-}
-
-
 // ============================================================================
 // 2. FOOD CATALOG & NUTRITIONAL INFO
 // ============================================================================

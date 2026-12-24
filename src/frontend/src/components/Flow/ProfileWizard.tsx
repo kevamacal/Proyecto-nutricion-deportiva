@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Activity } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface ProfileWizardProps {
-  onComplete: (data: Required<UserProfileStateData>) => void;
+  onComplete: (data: Required<UserProfileStateData>) => void | Promise<void>;
 }
 
 const slideVariants = {
@@ -37,6 +37,8 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
   const [step, setStep] = useState<number>(1);
   const [direction, setDirection] = useState<number>(1);
   const totalSteps = 6;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<Partial<UserProfileStateData>>({
     user_id: user?.id || 'demo-user-id',
@@ -45,13 +47,13 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
   const isStepValid = (): boolean => {
     switch (step) {
       case 1:
-        return typeof formData.age === 'number' && formData.age > 0;
+        return typeof formData.age === 'number' && formData.age >= 14 && formData.age <= 99;
       case 2:
         return !!formData.gender;
       case 3:
-        return typeof formData.weight_kg === 'number' && formData.weight_kg > 0;
+        return typeof formData.weight_kg === 'number' && formData.weight_kg > 0 && formData.weight_kg <= 300;
       case 4:
-        return typeof formData.height_cm === 'number' && formData.height_cm > 0;
+        return typeof formData.height_cm === 'number' && formData.height_cm > 0 && formData.height_cm <= 300;
       case 5:
         return !!formData.activity_level;
       case 6:
@@ -61,13 +63,21 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
     }
   };
 
-  const handleNext = () => {
-    if (!isStepValid()) return;
+  const handleNext = async () => {
+    if (!isStepValid() || saving) return;
+    setError(null);
     if (step < totalSteps) {
       setDirection(1);
       setStep((prev) => prev + 1);
     } else {
-      onComplete(formData as Required<UserProfileStateData>);
+      setSaving(true);
+      try {
+        await onComplete(formData as Required<UserProfileStateData>);
+      } catch {
+        setError('No se han podido calcular tus objetivos. Revisa tu conexión y vuelve a intentarlo.');
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -81,22 +91,14 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
   const progressPct = (step / totalSteps) * 100;
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-court)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem 1.5rem',
-        color: 'var(--ink-chalk)',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Top Ledger Progress Rule */}
+    <main className="entry-page">
+      {/* Profile progress */}
       <div
+        role="progressbar"
+        aria-label="Progreso del perfil"
+        aria-valuemin={1}
+        aria-valuemax={totalSteps}
+        aria-valuenow={step}
         style={{
           position: 'fixed',
           top: 0,
@@ -118,38 +120,17 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
         />
       </div>
 
-      {/* Brand Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '2rem' }}
-      >
-        <Activity className="w-8 h-8 text-[#C1622B]" />
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Sports Bioenergetics <span style={{ color: 'var(--accent-ember)' }}>Engine</span>
-        </h1>
-      </motion.div>
-
-      {/* Card Container */}
-      <div
-        className="panel-card"
-        style={{
-          maxWidth: '560px',
-          width: '100%',
-          padding: '2.5rem',
-          borderRadius: 0,
-          border: '1px solid var(--line-heavy)',
-          borderTop: '3px solid var(--accent-ember)',
-          boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
-        }}
-      >
+      <section className="entry-card" aria-label="Tu perfil nutricional" aria-busy={saving}>
+        <div className="entry-brand"><Activity size={24} aria-hidden="true" /> Sports Bioenergetics</div>
+        <p className="entry-intro">Tu perfil nutricional, paso a paso.</p>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem' }}>
           <span className="brand-badge">
-            Paso 0{step} de 0{totalSteps}
+            Paso {step} de {totalSteps}
           </span>
           {step > 1 && (
             <button
+              type="button"
+              disabled={saving}
               onClick={handleBack}
               style={{
                 background: 'transparent',
@@ -182,11 +163,11 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 1: Edad */}
             {step === 1 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
+                <h1 className="entry-title">
                   ¿Cuál es tu edad?
-                </h2>
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '2rem' }}>
-                  Calcula determinísticamente la tasa metabólica basal (BMR) con la ecuación de Mifflin-St Jeor.
+                  Con la edad podemos estimar la energía que necesitas en reposo.
                 </p>
                 <input
                   id="wizard-age-input"
@@ -218,15 +199,17 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 2: Sexo */}
             {step === 2 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
+                <h1 className="entry-title">
                   Sexo biológico
-                </h2>
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '2rem' }}>
-                  Constante fisiológica para la tasa metabólica en reposo.
+                  Nos ayuda a ajustar la estimación de tus necesidades de energía.
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <button
                     type="button"
+                    disabled={saving}
+                    aria-pressed={formData.gender === 'male'}
                     onClick={() => setFormData({ ...formData, gender: 'male' })}
                     className={`btn-action-pill ${formData.gender === 'male' ? 'primary' : ''}`}
                     style={{ padding: '1.5rem', justifyContent: 'center', fontSize: '1.1rem' }}
@@ -235,6 +218,7 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={formData.gender === 'female'}
                     onClick={() => setFormData({ ...formData, gender: 'female' })}
                     className={`btn-action-pill ${formData.gender === 'female' ? 'primary' : ''}`}
                     style={{ padding: '1.5rem', justifyContent: 'center', fontSize: '1.1rem' }}
@@ -248,11 +232,11 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 3: Peso */}
             {step === 3 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
+                <h1 className="entry-title">
                   ¿Cuánto pesas (kg)?
-                </h2>
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '2rem' }}>
-                  Base para la distribución de macronutrientes g/kg de masa corporal.
+                  Usaremos tu peso actual para ajustar tus objetivos de alimentación.
                 </p>
                 <input
                   id="wizard-weight-input"
@@ -283,11 +267,11 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 4: Altura */}
             {step === 4 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
+                <h1 className="entry-title">
                   ¿Cuál es tu estatura (cm)?
-                </h2>
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '2rem' }}>
-                  Completa la estimación de gasto energético basal.
+                  La estatura, junto con tu edad y peso, completa tu perfil.
                 </p>
                 <input
                   id="wizard-height-input"
@@ -318,11 +302,11 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 5: Nivel de Actividad */}
             {step === 5 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
-                  Actividad Diaria Estilo de Vida
-                </h2>
+                <h1 className="entry-title">
+                  ¿Cómo es tu día a día?
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  Multiplicador PAL de rutina diaria sin incluir sesiones deportivas específicas.
+                  Cuéntanos cómo es tu rutina, sin contar los entrenamientos que registrarás aparte.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {[
@@ -333,6 +317,8 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
                   ].map((act) => (
                     <button
                       key={act.key}
+                      disabled={saving}
+                      aria-pressed={formData.activity_level === act.key}
                       type="button"
                       onClick={() => setFormData({ ...formData, activity_level: act.key })}
                       className={`btn-action-pill ${formData.activity_level === act.key ? 'primary' : ''}`}
@@ -348,21 +334,23 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             {/* STEP 6: Objetivo */}
             {step === 6 && (
               <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.5px' }}>
-                  Objetivo Nutricional
-                </h2>
+                <h1 className="entry-title">
+                  ¿Cuál es tu objetivo?
+                </h1>
                 <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  Determina la periodización nutricional y superávit/déficit calórico.
+                  Elige el objetivo que quieres seguir con tu alimentación.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {[
-                    { key: 'BULK', label: 'Ganancia Muscular / Volumen (Bulk)' },
-                    { key: 'CUT', label: 'Pérdida de Grasa / Definición (Cut)' },
-                    { key: 'RECOMP', label: 'Recomposición Corporal' },
-                    { key: 'MAINTAIN', label: 'Mantenimiento & Rendimiento Deportivo' },
+                    { key: 'BULK', label: 'Ganancia muscular' },
+                    { key: 'CUT', label: 'Pérdida de grasa' },
+                    { key: 'RECOMP', label: 'Recomposición corporal' },
+                    { key: 'MAINTAIN', label: 'Mantenimiento' },
                   ].map((g) => (
                     <button
                       key={g.key}
+                      disabled={saving}
+                      aria-pressed={formData.body_composition_goal === g.key}
                       type="button"
                       onClick={() => setFormData({ ...formData, body_composition_goal: g.key })}
                       className={`btn-action-pill ${(formData.body_composition_goal) === g.key ? 'primary' : ''}`}
@@ -377,11 +365,13 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
           </motion.div>
         </AnimatePresence>
 
+        {error && <p className="feedback-error" role="alert">{error}</p>}
         <motion.button
+          type="button"
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           onClick={handleNext}
-          disabled={!isStepValid()}
+          disabled={!isStepValid() || saving}
           className="btn-scoreboard"
           style={{
             marginTop: '2rem',
@@ -392,17 +382,17 @@ export const ProfileWizard: React.FC<ProfileWizardProps> = ({ onComplete }) => {
             cursor: isStepValid() ? 'pointer' : 'not-allowed',
           }}
         >
-          {step === totalSteps ? (
+          {saving ? 'Calculando objetivos…' : step === totalSteps ? (
             <>
-              Calcular Metas Fisiológicas <Check size={20} />
+              Ver mis objetivos <Check size={20} />
             </>
           ) : (
             <>
-              Siguiente Paso <ArrowRight size={20} />
+              Siguiente <ArrowRight size={20} />
             </>
           )}
         </motion.button>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };

@@ -13,7 +13,7 @@ import { AuthScreen } from './components/Auth/AuthScreen';
 import { WorkoutLoggingModal } from './components/Sports/WorkoutLoggingModal';
 import { MealLoggingModal } from './components/Meals/MealLoggingModal';
 import type { RemainingBalance, PantryItem, AgentQueryResult, MacroBalance, LoggedActivityEntry } from './types';
-import type { CanonicalAppState, CalculatedTargetsData } from './types/flow';
+import type { CanonicalAppState, CalculatedTargetsData, UserProfileStateData } from './types/flow';
 import { calculateTargets } from './services/api';
 import {
   fetchDailySummary,
@@ -165,9 +165,9 @@ const MainSPAContent: React.FC = () => {
     }
   }, [isAuthenticated, user?.id, user?.weight_kg, user?.targets]);
 
-  const handleProfileWizardComplete = async (profileData: any) => {
-    updateProfile(profileData);
+  const handleProfileWizardComplete = async (profileData: Required<UserProfileStateData>) => {
     const calc = await calculateTargets(profileData);
+    updateProfile(profileData);
     setPendingTargets(calc);
     setAppState('ONBOARDING_TARGETS');
   };
@@ -314,6 +314,7 @@ const MainSPAContent: React.FC = () => {
               style={{ width: '100%' }}
             >
               <DashboardOverview
+                dayState={appState === 'ACTIVE_NO_LOGS_TODAY' ? 'ACTIVE_NO_LOGS_TODAY' : 'ACTIVE_IN_PROGRESS'}
                 userId={user.id}
                 remainingBalance={remainingBalance}
                 consumed={consumed}

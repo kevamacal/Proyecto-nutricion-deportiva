@@ -52,7 +52,7 @@ export const GuidedPantrySetup: React.FC<GuidedPantrySetupProps> = ({ userId, on
       const payloads = staples.map((food) => ({
         user_id: userId,
         food_item_id: food.food_item_id || food.id || '',
-        quantity: food.default_unit === 'unidades' ? 6 : 500,
+        quantity: food.default_unit === 'unidades' || 'unit' ? 6 : 500,
         unit: food.default_unit || 'g',
       }));
 

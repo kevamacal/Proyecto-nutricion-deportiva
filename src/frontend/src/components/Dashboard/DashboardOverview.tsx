@@ -15,8 +15,10 @@ import { fetchLoggedMealsForDate } from '../../services/supabaseApi';
 import { LoggedMealCard } from '../Meals/LoggedMealCard';
 import { LoggedWorkoutsTimeline } from '../Sports/LoggedWorkoutsTimeline';
 import { WaterIntakeCard } from '../Common/WaterIntakeCard';
+import { DayStart } from './DayStart';
 
 interface DashboardOverviewProps {
+  dayState: 'ACTIVE_NO_LOGS_TODAY' | 'ACTIVE_IN_PROGRESS';
   userId?: string;
   remainingBalance: RemainingBalance;
   consumed: MacroBalance;
@@ -54,6 +56,7 @@ const itemVariants = {
 };
 
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
+  dayState,
   userId,
   remainingBalance,
   consumed,
@@ -79,6 +82,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         .catch((err) => console.error('Error fetching today logged meals:', err));
     }
   }, [userId, consumed.calories_kcal]);
+
+  if (dayState === 'ACTIVE_NO_LOGS_TODAY') {
+    return <div className="dashboard-start">
+      <DayStart onOpenMeal={onOpenMeal} onOpenWorkout={onOpenWorkoutModal} onOpenPantry={() => onNavigateTab('PANTRY')} />
+      {userId && <WaterIntakeCard userId={userId} targetHydrationMl={hydrationDemandMl} workoutHydrationMl={workoutHydrationMl} />}
+    </div>;
+  }
 
   const eatenProt = Math.min(
     dailyTargets.protein_g,
